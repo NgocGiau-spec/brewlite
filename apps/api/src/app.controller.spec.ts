@@ -20,10 +20,9 @@ describe('AppController', () => {
       expect(result.timestamp).toBeDefined();
     });
 
-    it('should return ISO-8601 timestamp string', () => {
+    it('should return valid ISO-8601 timestamp string', () => {
       const result = appController.getHealth();
-      // Cố tình đặt sai kỳ vọng để kiểm chứng GitHub Actions CI phát hiện lỗi (Task 4.4)
-      expect(result.status).toBe('maintenance');
+      expect(Number.isNaN(Date.parse(result.timestamp))).toBe(false);
     });
   });
 });
