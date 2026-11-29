@@ -2,21 +2,65 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: brewlite-postgres
-    restart: always
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: brewlite_user
-      POSTGRES_PASSWORD: brewlite_password
-      POSTGRES_DB: brewlite_db
+      POSTGRES_USER: ${POSTGRES_USER:-brewlite_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-brewlite_password}
+      POSTGRES_DB: ${POSTGRES_DB:-brewlite_db}
     ports:
-      # Ánh xạ ra cổng 5433 ở máy host để tránh trùng với PostgreSQL local (5432) nếu đang chạy
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U brewlite_user -d brewlite_db"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-brewlite_user} -d $${POSTGRES_DB:-brewlite_db}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: brewlite-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-brewlite_user}:${POSTGRES_PASSWORD:-brewlite_password}@postgres:5432/${POSTGRES_DB:-brewlite_db}?schema=public"
+      FRONTEND_ORIGIN: "http://localhost:3000"
+      JWT_SECRET: "${JWT_SECRET:-local_docker_compose_dev_jwt_secret_at_least_32_bytes}"
+      ENABLE_MOCK_PAYMENTS: "${ENABLE_MOCK_PAYMENTS:-true}"
+      MOCK_PAYMENT_OUTCOME: "${MOCK_PAYMENT_OUTCOME:-SUCCESS}"
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: "http://localhost:3001/api"
+        NEXT_PUBLIC_ENABLE_VNPAY_SANDBOX: "false"
+    container_name: brewlite-web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   postgres_data:
