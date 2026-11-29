@@ -1,10 +1,10 @@
-# BrewLite — Hệ thống Đặt Đồ uống & Quản lý Cửa hàng (v1.0.0)
+# BrewLite - Hệ thống Đặt Đồ uống & Quản lý Cửa hàng (v1.0.0)
 
-Hệ thống đặt đồ uống trực tuyến theo định hướng **Mobile-First / PWA** kết hợp bán hàng tại quầy (**Counter POS**) và quản trị vận hành cửa hàng, phát triển xuyên suốt từ đặc tả yêu cầu đến triển khai Production trong khuôn khổ **Assignment 2 — Môn Công nghệ Phần mềm**.
+Hệ thống đặt đồ uống trực tuyến theo định hướng **Mobile-First / PWA** kết hợp bán hàng tại quầy (**Counter POS**) và quản trị vận hành cửa hàng, phát triển xuyên suốt từ đặc tả yêu cầu đến triển khai Production trong khuôn khổ **Assignment 2 - Môn Công nghệ Phần mềm**.
 
 ---
 
-## 1. Liên kết Hệ thống & Hồ sơ Dự án
+## 1. Liên kết hệ thống & hồ sơ Dự án
 
 - **Repository GitHub**: https://github.com/NgocGiau-spec/brewlite
 - **Frontend Production (HTTPS)**: https://brewlite-sgu.duckdns.org/
@@ -18,7 +18,7 @@ Hệ thống đặt đồ uống trực tuyến theo định hướng **Mobile-F
 
 ---
 
-## 2. Yêu cầu Môi trường
+## 2. Yêu cầu môi trường
 
 - **Node.js**: `>= 24.x` và `npm >= 10.x`
 - **Docker Desktop** (hỗ trợ `Docker Compose v2`)
@@ -27,7 +27,7 @@ Hệ thống đặt đồ uống trực tuyến theo định hướng **Mobile-F
 
 ## 3. Hướng dẫn Chạy Hệ thống ở Local
 
-### Cách 1 — Chạy nhanh toàn bộ hệ thống bằng Docker Compose (`web` + `api` + `postgres`)
+### Cách 1 - Chạy nhanh toàn bộ hệ thống bằng Docker Compose (`web` + `api` + `postgres`)
 
 ```bash
 git clone https://github.com/NgocGiau-spec/brewlite.git
@@ -47,10 +47,10 @@ curl http://localhost:3001/api/health
 ```
 Sau khi hoàn tất, mở trình duyệt tại **`http://localhost:3000`** (Thực đơn: `http://localhost:3000/menu`).
 
-### Cách 2 — Chạy chế độ phát triển (`Hot Reload`) cho từng ứng dụng
+### Cách 2 - Chạy chế độ phát triển (`Hot Reload`) cho từng ứng dụng
 
 1. Khởi động cơ sở dữ liệu: `docker compose up -d postgres`
-2. Sao chép `.env.example` thành `apps/api/.env` và `apps/web/.env.local` (cập nhật `JWT_SECRET` ngẫu nhiên tối thiểu 32 ký tự; tùy chọn cấu hình `SMTP_USER` / `SMTP_PASS` Gmail App Password nếu cần gửi email thật — ở chế độ dev nếu để trống hệ thống sẽ in mã OTP ra console API).
+2. Sao chép `.env.example` thành `apps/api/.env` và `apps/web/.env.local` (cập nhật `JWT_SECRET` ngẫu nhiên tối thiểu 32 ký tự; tùy chọn cấu hình `SMTP_USER` / `SMTP_PASS` Gmail App Password nếu cần gửi email thật - ở chế độ dev nếu để trống hệ thống sẽ in mã OTP ra console API).
 3. Chạy Backend (`http://localhost:3001/api`):
    ```bash
    cd apps/api
@@ -68,7 +68,7 @@ Sau khi hoàn tất, mở trình duyệt tại **`http://localhost:3000`** (Th�
 
 ---
 
-## 4. Hướng dẫn Kiểm thử (Unit, Integration, E2E & Deploy Safety) và Build
+## 4. Hướng dẫn kiểm thử (Unit, Integration, E2E & Deploy Safety) và Build
 
 ```bash
 # 1. Kiểm tra Lint, Unit Test & Build cho Frontend (Vitest - 43 files / 216 tests)
@@ -96,14 +96,14 @@ node --check deploy/smoke.mjs
 
 ---
 
-## 5. Quy trình Triển khai Production (CD) và Rollback
+## 5. Quy trình triển khai Production (CD) và Rollback
 
 ### 5.1. Tự động hóa qua GitHub Actions (`cd.yml`)
 1. Khi đẩy Git tag phiên bản (`v*`, ví dụ `v1.0.0`) hoặc kích hoạt `workflow_dispatch` trên nhánh `main`, pipeline `.github/workflows/cd.yml` thực hiện tuần tự:
    `Quality Gate (ci.yml) → Đóng gói image linux/amd64 gắn thẻ <commit-sha> → Push lên GHCR (ghcr.io/ngocgiau-spec/brewlite/{api,web}:<sha>) → Chờ phê duyệt GitHub Environment production → SSH sang AWS EC2 chạy deploy/release.sh → Kiểm tra HTTPS bằng deploy/smoke.mjs`.
 2. Trên máy chủ EC2 (`/home/ubuntu/brewlite`), tệp bí mật `deploy/.env.production` (`chmod 600`) được quản lý tách biệt khỏi Git; chỉ container `caddy` mở cổng `80/443`, còn `web`, `api` và `postgres` (`postgres_data`) nằm hoàn toàn trong mạng nội bộ `internal`.
 
-### 5.2. Cơ chế An toàn Migration & Hướng dẫn Rollback
+### 5.2. Cơ chế an toàn Migration & hướng dẫn Rollback
 - **Trước khi chạy migration**: `deploy/release.sh` chặn triển khai nếu có migration mới mà chưa bật cờ phê duyệt `allow_migrations=true`; khi được duyệt, script tự động sao lưu `pg_dump -Fc` vào `deploy/backups/` và xác thực danh mục bằng `pg_restore --list` trước khi thực thi `prisma migrate deploy`.
 - **Rollback tự động**: Nếu phiên bản ứng dụng mới không vượt qua kiểm tra sức khỏe khi chưa can thiệp schema CSDL, `release.sh` tự động khôi phục lại cặp image ổn định trước đó.
 - **Rollback thủ công về một phiên bản `<prev-sha>` tương thích schema**:
@@ -117,7 +117,7 @@ node --check deploy/smoke.mjs
 
 ---
 
-## 6. Quy trình Quản lý Nhánh, Commit & Definition of Done
+## 6. Quy trình quản lý Nhánh, Commit & Definition of Done
 
 - **Chiến lược nhánh**: Mọi thay đổi (`docs/*`, `feat/*`, `fix/*`, `test/*`, `ci/*`, `chore/*`) tích hợp vào `main` qua **Pull Request** có kiểm soát bởi Branch Protection và 4 cổng kiểm tra tự động của `ci.yml`.
 - **Conventional Commits**: `feat`, `fix`, `docs`, `test`, `ci`, `chore`.
