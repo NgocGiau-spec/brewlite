@@ -4,6 +4,7 @@ import { SiteFrame } from "../../../components/layout/site-frame";
 import { Sprint1ProductView } from "../../../components/product/sprint1-product-view";
 
 export const metadata: Metadata = { title: "Chi tiết món" };
+export const instant = false;
 
 export default function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   return (

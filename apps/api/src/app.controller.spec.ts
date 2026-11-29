@@ -19,5 +19,10 @@ describe('AppController', () => {
       expect(result.service).toBe('BrewLite API');
       expect(result.timestamp).toBeDefined();
     });
+
+    it('should return valid ISO-8601 timestamp string', () => {
+      const result = appController.getHealth();
+      expect(Number.isNaN(Date.parse(result.timestamp))).toBe(false);
+    });
   });
 });
