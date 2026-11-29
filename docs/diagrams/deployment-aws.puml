@@ -1,133 +1,75 @@
 @startuml
+title BrewLite — Triển khai production trên AWS EC2 (Task 3.2)
 top to bottom direction
-skinparam componentStyle uml2
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 skinparam shadowing false
-skinparam nodesep 30
-skinparam ranksep 42
 skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam nodesep 45
+skinparam ranksep 42
+skinparam ArrowFontSize 12
+skinparam ArrowColor #26394B
+skinparam packageBackgroundColor #FAFCFE
+skinparam nodeBackgroundColor #FFFFFF
 
-title BrewLite - UML Deployment Diagram (Task 3.2)
-
-together {
-  package "Ranh giới Local (Môi trường phát triển)" as EnvLocal {
-    node "<<device>>\nMáy lập trình viên" as DevPC {
-      artifact "<<artifact>>\napps/web (:3000) & apps/api (:3001)" as LocalCode
-      node "<<container>>\nPostgreSQL 16 Local (:5433)" as LocalDB
-    }
-  }
-
-  node "<<device>>\nThiết bị người dùng\n(Customer / Staff / Admin)" as UserDevice {
-    node "<<browser>>\nTrình duyệt Web / PWA" as Browser {
-      artifact "<<artifact>>\nBrewLite PWA Interface" as ClientUI
-    }
+package "Local · Môi trường phát triển" {
+  node "Máy lập trình viên" as Dev <<device>> {
+    artifact "apps/web :3000   ·   apps/api :3001\nPostgreSQL local: host :5433 → container :5432" as LocalApps
   }
 }
 
-package "Ranh giới CI/CD & Container Registry (GitHub)" as EnvCI {
-  node "<<executionEnvironment>>\nGitHub Repository & Actions Runner\n(NgocGiau-spec/brewlite · Ubuntu)" as Runner {
-    artifact "<<artifact>>\nci.yml (npm ci, lint,\nunit/integration PG16, build)" as CIWf
-    artifact "<<artifact>>\ncd.yml (build linux/amd64,\npush GHCR, SSH deploy, smoke)" as CDWf
-  }
-
-  note bottom of Runner
-    GitHub Secrets (production):
-    DEPLOY_HOST, DEPLOY_USER,
-    DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS
-  end note
-
-  node "<<executionEnvironment>>\nGitHub Container Registry (GHCR)\nghcr.io/ngocgiau-spec/brewlite" as GHCR {
-    artifact "<<artifact>>\nweb:<commit-sha>" as ImgWeb
-    artifact "<<artifact>>\napi:<commit-sha>" as ImgApi
-  }
+package "CI/CD · GitHub" {
+  node "GitHub Repository\nMã nguồn BrewLite" as Repo
+  node "GitHub Actions · Ubuntu runner\nci.yml: lint, test, build\ncd.yml: build image, publish, deploy\nsmoke.mjs: kiểm tra HTTPS sau triển khai" as Runner
+  node "GitHub Container Registry (GHCR)\nghcr.io/ngocgiau-spec/brewlite\nweb:<commit-sha> và api:<commit-sha>" as Registry
 }
 
-package "Ranh giới Production — AWS" as EnvProd {
-  node "<<device>>\nAmazon EC2 Server (Ubuntu 24.04)" as EC2 {
+node "Thiết bị khách hàng / nhân viên / quản trị" as Device <<device>> {
+  node "Trình duyệt / BrewLite PWA" as Browser <<executionEnvironment>>
+}
 
-    artifact "<<artifact>>\ndeploy/.env.production (chmod 600)" as ProdEnv
-    artifact "<<artifact>>\ndeploy/release.sh & smoke.mjs" as ReleaseSh
-
-    note right of ProdEnv
-      Secret & Env (ngoài Git):
-      SITE_DOMAIN, DATABASE_URL, JWT_SECRET,
-      POSTGRES_*, SMTP_*, ENABLE_MOCK_PAYMENTS
-    end note
-
-    node "<<executionEnvironment>>\nDocker Engine / Docker Compose (compose.prod.yml)" as DockerEnv {
-
-      package "Mạng Docker nội bộ: internal (bridge)" as InternalNet {
-
-        node "<<container>>\ncaddy (caddy:2-alpine)" as Caddy {
-          artifact "<<artifact>>\nCaddyfile (Reverse Proxy, Auto TLS)" as CaddyArt
-        }
-
-        note right of Caddy
-          Public duy nhất :80 -> :443 (HTTPS).
-          Log 4 container: Docker json-file (10m x 3).
-          Caddy lọc JSON access log (ẩn cookie/header).
-        end note
-
-        node "<<container>>\nweb (node:24 · Nội bộ :3000)" as Web {
-          artifact "<<artifact>>\nserver.js (Next.js standalone)" as WebArt
-          component "Web UI & PWA Shell\n(Menu, Cart, Checkout, Staff, Admin)" as WebComp
-          WebArt .down.> WebComp : <<manifest>>
-        }
-
-        node "<<container>>\napi (node:24 · Nội bộ :3001)" as Api {
-          artifact "<<artifact>>\ndist/main.js" as ApiArt
-          component "AuthModule" as CAuth
-          component "Catalog\n(Products, Categories, Toppings)" as CCatalog
-          component "CommerceModule\n(Cart, Orders, Mock/VNPay, POS)" as CCommerce
-          component "Notifications & PrismaModule" as CInfra
-          ApiArt .down.> CAuth : <<manifest>>
-          ApiArt .down.> CCatalog : <<manifest>>
-          ApiArt .down.> CCommerce : <<manifest>>
-          ApiArt .down.> CInfra : <<manifest>>
-        }
-
-        note bottom of Api
-          Health check (15s): GET /api/health
-          qua http://127.0.0.1:3001/api/health
-        end note
-
-        node "<<container>>\npostgres (postgres:16-alpine · Nội bộ :5432)" as Postgres
-
-        note right of Postgres
-          Health check (10s): pg_isready.
-          Không mở cổng 5432 ra Internet.
-        end note
+package "Production · AWS" {
+  node "Amazon EC2 · Ubuntu 24.04" as EC2 {
+    artifact "deploy/release.sh\nDocker Compose · compose.prod.yml" as Release
+    package "Docker · Mạng bridge internal" {
+      node "caddy · Reverse proxy / TLS\ncaddy:2-alpine" as Proxy <<container>> {
+        artifact "deploy/Caddyfile\nVolumes: caddy_data, caddy_config" as ProxyConfig
       }
-
-      node "<<persistent storage>>\nDocker Volume: postgres_data\n(/var/lib/postgresql/data)" as PGVol
-      node "<<persistent storage>>\nVolumes: caddy_data, caddy_config\n& Bind mount: ./uploads -> /app/uploads" as AppVol
+      node "web · Next.js standalone\napps/web/Dockerfile" as Web <<container>> {
+        artifact "server.js · Web UI / PWA\nMenu, giỏ, checkout, nhân viên, quản trị" as WebApp
+      }
+      node "api · NestJS\napps/api/Dockerfile" as API <<container>> {
+        artifact "dist/main.js · Auth, Catalog, Commerce,\nNotifications, Prisma\nMount: ./uploads → /app/uploads" as ApiApp
+      }
+      node "postgres · PostgreSQL 16\npostgres:16-alpine" as DB <<container>>
     }
+    database "Volume postgres_data\n/var/lib/postgresql/data" as Volume
   }
 }
 
-node "<<device>>\nGmail SMTP Server\n(smtp.gmail.com)" as SMTP
+cloud "Gmail SMTP\nsmtp.gmail.com" as Mail
 
-' --- Căn hàng trên cùng ---
-EnvLocal -[hidden]right- UserDevice
+' CI/CD: nét đứt. Release là đầu mút trên EC2.
+Dev .down.> Repo : Đẩy mã nguồn (git push)
+Repo .down.> Runner : PR → CI\nTag v* → CD
+Runner .right.> Registry : Đẩy image web và api\nHTTPS 443
+Runner .down.> Release : SSH / SCP · 22
+Registry <.down. Release : pull · HTTPS 443
 
-' --- Luồng CI/CD & Triển khai ---
-DevPC -down- Runner : <<HTTPS :443>>\nGit push / PR / Tag v*
-CDWf .up.> CIWf : <<use>>
-Runner -right- GHCR : <<HTTPS :443>>\ndocker push (<commit-sha>)
-Runner -down- EC2 : <<SSH / SCP :22>>\nChạy release.sh (pg_dump, migrate deploy, rollback)
-GHCR .down.> DockerEnv : <<deploy>>\ndocker compose pull (HTTPS :443)
-ProdEnv .down.> DockerEnv : <<use>>
-ReleaseSh .down.> DockerEnv : <<deploy>>
+' Runtime: nét liền. Đường người dùng kết thúc ở Caddy.
+Browser -down-> Proxy : HTTPS 443\nHTTP 80 → HTTPS
+Proxy -down-> Web : HTTP 3000\nTrang web
+Proxy -down-> API : HTTP 3001\n/api/*
+API -down-> DB : PostgreSQL · TCP 5432
+API -left-> Mail : SMTPS 465 · OTP
+DB -down- Volume : mount đọc/ghi
 
-' --- Đường giao tiếp Production (Communication Path) ---
-Browser -down- Caddy : <<HTTPS :443 / HTTP :80>>\nTLS 1.3 & smoke.mjs
-Caddy -down- Web : <<HTTP :3000>>\nNội bộ (/*)
-Caddy -down- Api : <<HTTP :3001>>\nNội bộ (/api/*)
-Api -down- Postgres : <<TCP :5432>>\nNội bộ (Prisma ACID)
-Postgres -down- PGVol : đọc/ghi bền vững
-Caddy -down- AppVol : chứng chỉ TLS
-Api -down- AppVol : ảnh sản phẩm
-Api -down- SMTP : <<SMTPS :465>>\nGửi mã OTP email
-
+legend bottom left
+  **Cấu hình và vận hành**
+  CI/CD    GitHub Secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS
+  EC2       deploy/.env.production (chmod 600): SITE_DOMAIN, DATABASE_URL, JWT_SECRET, POSTGRES_*, SMTP_*, ENABLE_MOCK_PAYMENTS
+  Health   API: GET /api/health mỗi 15 giây  •  PostgreSQL: pg_isready mỗi 10 giây
+  Log       Docker json-file: 10 MB × 3 file/container  •  Caddy: JSON ra stdout, lọc URI và header
+endlegend
 @enduml
