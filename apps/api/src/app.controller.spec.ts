@@ -19,5 +19,11 @@ describe('AppController', () => {
       expect(result.service).toBe('BrewLite API');
       expect(result.timestamp).toBeDefined();
     });
+
+    it('should return ISO-8601 timestamp string', () => {
+      const result = appController.getHealth();
+      // Cố tình đặt sai kỳ vọng để kiểm chứng GitHub Actions CI phát hiện lỗi (Task 4.4)
+      expect(result.status).toBe('maintenance');
+    });
   });
 });
