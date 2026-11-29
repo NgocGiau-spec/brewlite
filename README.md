@@ -1,6 +1,6 @@
-# BrewLite — Hệ thống Đặt Đồ uống & Quản lý Cửa hàng
+# BrewLite - Hệ thống Đặt Đồ uống & Quản lý Cửa hàng
 
-Dự án môn **Công nghệ Phần mềm (Assignment 2 — Requirements to Deployment)**: phát triển trọn vẹn từ khai thác yêu cầu, mô hình hóa UML, thiết kế kiến trúc đến hiện thực qua 2 Sprint (`Next.js` + `NestJS` + `PostgreSQL`), thiết lập CI/CD và triển khai Production bằng `Docker`.
+Dự án môn **Công nghệ Phần mềm (Assignment 2 - Requirements to Deployment)**: phát triển trọn vẹn từ khai thác yêu cầu, mô hình hóa UML, thiết kế kiến trúc đến hiện thực qua 2 Sprint (`Next.js` + `NestJS` + `PostgreSQL`), thiết lập CI/CD và triển khai Production bằng `Docker`.
 
 - **Repository**: `https://github.com/NgocGiau-spec/brewlite`
 - **Công nghệ cốt lõi**:
