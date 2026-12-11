@@ -57,7 +57,7 @@ jobs:
           tags: ${{ steps.image.outputs.prefix }}/web:${{ github.sha }}
           build-args: |
             NEXT_PUBLIC_API_URL=https://brewlite-sgu.duckdns.org
-            NEXT_PUBLIC_ENABLE_VNPAY_SANDBOX=false
+            NEXT_PUBLIC_ENABLE_VNPAY_SANDBOX=true
   deploy:
     needs: images
     runs-on: ubuntu-latest
